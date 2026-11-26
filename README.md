@@ -23,6 +23,7 @@ Jenkins Shared Library con utilidades reutilizables para pipelines de CI/CD.
 | `notifyJiraDeployment` | `cloudId`, `componentId`, `state`, `environment`, `startedAt`, `completedAt`, `pipelineName` | Notifica un evento de despliegue a Jira Deployments API. Mapea el entorno a `development`, `staging` o `production`. |
 | `notifySentryDeployment` | `orgSlug`, `projectSlug`, `version`, `environment`, `startedAt`, `completedAt`, `pipelineName`, `commitSha` (opcional), `repoSlug` (opcional) | Crea (si no existe) el release en Sentry y registra un deploy asociado con entorno, fecha y enlace al build de Jenkins. `version` debe coincidir exactamente con el valor que envía el SDK como tag `release` (p. ej. `api_version` en el proyecto `api`); si se pasa como una rama tipo `release/1.30`, se usa el segmento tras la última `/` (Sentry no permite `/` en el nombre de versión). Si se pasa `commitSha`, el release se asocia a ese commit (`refs`) para que Sentry resuelva los commits y el suspect commit en los issues — requiere tener la integración de Bitbucket instalada en Sentry. `repoSlug` por defecto es igual a `projectSlug`; indícalo si el repo de Bitbucket tiene otro nombre (p. ej. proyecto Sentry `raplus` con repo `horus`). |
 | `resolveBitbucketCommit` | `workspace`, `repoSlug`, `branch` | Resuelve el SHA del HEAD de una rama en un repo de Bitbucket Cloud vía la API REST. Pensado para obtener el `commitSha` que espera `notifySentryDeployment` antes de desplegar. Devuelve cadena vacía (sin fallar el build) si no puede resolverlo. |
+| `buildLauncher` | — | Devuelve quién lanzó el build actual (p. ej. para la línea `requested by` del aviso de `#deployments`): el nombre del usuario de Jenkins (también si lo lanzó vía API token) o, si lo lanzó otro job, `<job> #<build>`, precedido de `<usuario> via` si una persona lanzó ese job. En otros casos (timer, cambio en SCM...), la descripción de la causa. Escapa `&`, `<` y `>` para Slack y nunca falla el build: si no puede resolverlo, devuelve `unknown` y lo indica en la consola. |
 
 ### Utilidades de Docker
 
@@ -77,6 +78,7 @@ pipeline {
                     env.JOB_NAME,
                     commitSha
                 )
+                slackSend(channel: 'deployments', message: "API deployed on production\nrequested by: " + buildLauncher())
             }
         }
     }
